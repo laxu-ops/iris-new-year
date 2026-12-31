@@ -162,3 +162,32 @@
     addEventListener("load", () => ScrollTrigger.refresh());
   }
 })();
+
+// Photos stick to the wall one at a time, in page order
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const cover = document.getElementById("intro"),
+    photos = [...document.querySelectorAll("figure")];
+  let next = 0,
+    busy = false;
+  const stick = () => {
+    const f = photos[next];
+    if (busy || !f || !cover.hidden) return;
+    const r = f.getBoundingClientRect();
+    if (r.top > innerHeight * 0.85) return;
+    f.classList.replace("wait", "stuck");
+    next++;
+    if (r.bottom < 0) return stick(); // already scrolled past: don't hold up the rest
+    busy = true;
+    setTimeout(() => {
+      busy = false;
+      stick();
+    }, 1500);
+  };
+  photos.forEach((f) => f.classList.add("wait"));
+  addEventListener("scroll", stick, { passive: true });
+  addEventListener("resize", stick);
+  new MutationObserver(stick).observe(cover, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+}
